@@ -3,6 +3,8 @@ import type { Theme } from '../hooks/useTheme'
 interface Props {
   folderRoot: string
   theme: Theme
+  sidebarOpen: boolean
+  onToggleSidebar: () => void
   onToggleTheme: () => void
   highlightCount: number
   onHighlights: () => void
@@ -12,6 +14,8 @@ interface Props {
 export default function Topbar({
   folderRoot,
   theme,
+  sidebarOpen,
+  onToggleSidebar,
   onToggleTheme,
   highlightCount,
   onHighlights,
@@ -19,6 +23,14 @@ export default function Topbar({
 }: Props) {
   return (
     <header className="topbar">
+      <button
+        className="icon-btn"
+        onClick={onToggleSidebar}
+        title={`${sidebarOpen ? 'Hide' : 'Show'} sidebar (b)`}
+        aria-label="Toggle sidebar"
+      >
+        ☰
+      </button>
       <span className="brand">gloss</span>
       <span className="folder-name">{folderRoot}</span>
       <span className="spacer" />

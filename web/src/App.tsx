@@ -45,6 +45,19 @@ export default function App() {
   const [cursorIndex, setCursorIndex] = useState(0)
   const [toastMsg, setToastMsg] = useState<string | null>(null)
   const [helpOpen, setHelpOpen] = useState(false)
+  const [sidebarOpen, setSidebarOpen] = useState(() => {
+    const stored = localStorage.getItem('gloss-sidebar')
+    if (stored) return stored !== 'closed'
+    return window.innerWidth > 768 // default: open on desktop, closed on mobile
+  })
+
+  const toggleSidebar = useCallback(() => {
+    setSidebarOpen((open) => {
+      const next = !open
+      localStorage.setItem('gloss-sidebar', next ? 'open' : 'closed')
+      return next
+    })
+  }, [])
 
   const filterRef = useRef<HTMLInputElement>(null)
   const contentRef = useRef<HTMLElement>(null)
@@ -108,6 +121,8 @@ export default function App() {
       url.searchParams.set('file', rel)
       history.replaceState(null, '', url.toString())
       contentRef.current?.scrollTo(0, 0)
+      // on narrow screens the sidebar is an overlay drawer — dismiss it on open
+      if (window.matchMedia('(max-width: 768px)').matches) setSidebarOpen(false)
     } catch (e) {
       setFileError((e as Error).message)
     }
@@ -202,14 +217,17 @@ export default function App() {
     onFilter: () => filterRef.current?.focus(),
     onTop: () => contentRef.current?.scrollTo(0, 0),
     onBottom: () => contentRef.current?.scrollTo(0, contentRef.current.scrollHeight),
+    onToggleSidebar: toggleSidebar,
     onHelp: () => setHelpOpen(true),
   })
 
   return (
-    <div className="app">
+    <div className={`app ${sidebarOpen ? 'sidebar-open' : 'sidebar-closed'}`}>
       <Topbar
         folderRoot={folderRoot}
         theme={theme}
+        sidebarOpen={sidebarOpen}
+        onToggleSidebar={toggleSidebar}
         onToggleTheme={toggleTheme}
         highlightCount={highlights.length}
         onHighlights={toggleHighlights}
@@ -237,6 +255,7 @@ export default function App() {
       ) : (
         <MarkdownView ref={contentRef} file={file} error={fileError} />
       )}
+      <div className="backdrop" onClick={() => setSidebarOpen(false)} />
       <Toast message={toastMsg} />
       <HelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
     </div>

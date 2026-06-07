@@ -2,12 +2,17 @@ import { useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
-  const [open, setOpen] = useState(true)
+  const key = `gloss-section-${title}`
+  const [open, setOpen] = useState(() => localStorage.getItem(key) !== 'closed')
   return (
     <details
       className="tree-section"
       open={open}
-      onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}
+      onToggle={(e) => {
+        const next = (e.currentTarget as HTMLDetailsElement).open
+        setOpen(next)
+        localStorage.setItem(key, next ? 'open' : 'closed')
+      }}
     >
       <summary>{title}</summary>
       {children}
