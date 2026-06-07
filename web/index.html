@@ -5,12 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>gloss</title>
     <script>
-      // Set theme before paint to avoid a flash of the wrong colors.
+      // Set theme before paint to avoid a flash of the wrong colors. Defaults to
+      // light (not system preference) — matches the main-branch default.
       (function () {
         try {
-          var t = localStorage.getItem('gloss-theme');
-          if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-          document.documentElement.dataset.theme = t;
+          document.documentElement.dataset.theme = localStorage.getItem('gloss-theme') || 'light';
         } catch (e) {}
       })();
     </script>

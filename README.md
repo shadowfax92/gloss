@@ -154,7 +154,7 @@ Clips live in `sessionStorage` — they survive a reload of the tab the daemon k
 
 ## Clearing loaded sessions
 
-`gloss` accumulates an open-folder per folder you view, each with a filesystem watcher (capped at 32). The **Open folders** list in the sidebar shows a × on each entry to drop just that one, plus a **clear all** link. Removal closes the folder's watcher on the daemon and notifies other open tabs over SSE.
+`gloss` accumulates an open-folder per folder you view, each with a filesystem watcher (capped at 32). The **Other Files** list in the sidebar shows a × on each entry to drop just that one, plus a **clear all** link. Removal closes the folder's watcher on the daemon and notifies other open tabs over SSE.
 
 ## nvim Integration
 

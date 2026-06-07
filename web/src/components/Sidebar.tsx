@@ -1,9 +1,22 @@
 import { useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
 
-export function Section({ title, children }: { title: string; children: ReactNode }) {
+export function Section({
+  title,
+  children,
+  defaultOpen = true,
+}: {
+  title: string
+  children: ReactNode
+  defaultOpen?: boolean
+}) {
   const key = `gloss-section-${title}`
-  const [open, setOpen] = useState(() => localStorage.getItem(key) !== 'closed')
+  const [open, setOpen] = useState(() => {
+    const stored = localStorage.getItem(key)
+    if (stored === 'open') return true
+    if (stored === 'closed') return false
+    return defaultOpen
+  })
   return (
     <details
       className="tree-section"

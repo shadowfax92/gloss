@@ -422,7 +422,7 @@ export default function App() {
             onOpen={openFile}
           />
         </Section>
-        <Section title="Open folders">
+        <Section title="Other Files" defaultOpen={false}>
           <OpenFolders
             folders={openFolders}
             activeId={folderID}
@@ -431,7 +431,7 @@ export default function App() {
             onClear={clearAllFolders}
           />
         </Section>
-        <Section title="Recent (cross nvim)">
+        <Section title="Recent (cross nvim)" defaultOpen={false}>
           <RecentFiles entries={recent} onOpen={openRecentFile} />
         </Section>
       </Sidebar>
