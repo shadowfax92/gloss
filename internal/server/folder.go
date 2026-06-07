@@ -15,6 +15,7 @@ type Folder struct {
 	AbsPath string
 	Name    string
 	Watcher *watch.Watcher
+	done    chan struct{} // closed to stop this folder's consumeWatcher goroutine
 
 	mu   sync.Mutex
 	tree *walk.Result
@@ -31,6 +32,7 @@ func newFolder(absPath string, w *watch.Watcher) *Folder {
 		AbsPath: absPath,
 		Name:    filepath.Base(absPath),
 		Watcher: w,
+		done:    make(chan struct{}),
 	}
 }
 
