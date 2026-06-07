@@ -126,23 +126,47 @@ type folderSummary struct {
 }
 
 func (d *Daemon) foldersHandler(w http.ResponseWriter, r *http.Request) {
-	d.mu.RLock()
-	defer d.mu.RUnlock()
-	out := make([]folderSummary, 0, len(d.folders))
-	for _, f := range d.folders {
-		out = append(out, folderSummary{ID: f.ID, Name: f.Name, Root: f.AbsPath})
+	switch r.Method {
+	case http.MethodGet:
+		d.mu.RLock()
+		out := make([]folderSummary, 0, len(d.folders))
+		for _, f := range d.folders {
+			out = append(out, folderSummary{ID: f.ID, Name: f.Name, Root: f.AbsPath})
+		}
+		d.mu.RUnlock()
+		writeJSON(w, map[string]any{"folders": out})
+	case http.MethodDelete:
+		d.clearFolders()
+		w.WriteHeader(http.StatusNoContent)
+	default:
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 	}
-	writeJSON(w, map[string]any{"folders": out})
 }
 
 func (d *Daemon) folderRoutes(w http.ResponseWriter, r *http.Request) {
 	rest := strings.TrimPrefix(r.URL.Path, "/api/folders/")
 	parts := strings.SplitN(rest, "/", 2)
-	if len(parts) < 2 {
+	id := parts[0]
+	if id == "" {
 		http.NotFound(w, r)
 		return
 	}
-	id, action := parts[0], parts[1]
+
+	// DELETE /api/folders/{id} (no action segment) removes one open folder.
+	if len(parts) < 2 {
+		if r.Method != http.MethodDelete {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		if !d.removeFolder(id) {
+			http.Error(w, "folder not found", http.StatusNotFound)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+
+	action := parts[1]
 	d.mu.RLock()
 	f := d.folders[id]
 	d.mu.RUnlock()

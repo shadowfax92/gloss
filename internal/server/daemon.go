@@ -155,6 +155,8 @@ func (d *Daemon) consumeWatcher(f *Folder) {
 		select {
 		case <-d.stopCh:
 			return
+		case <-f.done:
+			return
 		case ev, ok := <-f.Watcher.Events():
 			if !ok {
 				return
@@ -172,6 +174,45 @@ func (d *Daemon) consumeWatcher(f *Folder) {
 				"folder_id": f.ID,
 			})
 		}
+	}
+}
+
+// removeFolder drops a single open folder: stops its watcher goroutine, closes
+// the watcher, and broadcasts so other tabs refresh. Returns false if unknown.
+// Watcher.Close() does not close its events channel, so the per-folder done
+// channel is what actually unblocks consumeWatcher here.
+func (d *Daemon) removeFolder(id string) bool {
+	d.mu.Lock()
+	f, ok := d.folders[id]
+	if ok {
+		delete(d.folders, id)
+	}
+	d.mu.Unlock()
+	if !ok {
+		return false
+	}
+	close(f.done)
+	if f.Watcher != nil {
+		f.Watcher.Close()
+	}
+	d.sse.broadcast("folders-changed", map[string]any{})
+	return true
+}
+
+// clearFolders removes every open folder at once.
+func (d *Daemon) clearFolders() {
+	d.mu.Lock()
+	old := d.folders
+	d.folders = map[string]*Folder{}
+	d.mu.Unlock()
+	for _, f := range old {
+		close(f.done)
+		if f.Watcher != nil {
+			f.Watcher.Close()
+		}
+	}
+	if len(old) > 0 {
+		d.sse.broadcast("folders-changed", map[string]any{})
 	}
 }
 
