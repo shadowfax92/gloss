@@ -27,3 +27,16 @@ export function nodeMatches(node: TreeNode, filter: string): boolean {
   if (!node.is_dir) return node.name.toLowerCase().includes(f)
   return (node.children || []).some((c) => nodeMatches(c, f))
 }
+
+/** Every directory path in the tree, pre-order, excluding the root node — the
+ *  universe of dirs the collapse-all toggle operates on. */
+export function allDirPaths(node: TreeNode | null): string[] {
+  const out: string[] = []
+  const walk = (n: TreeNode, isRoot: boolean) => {
+    if (!n.is_dir) return
+    if (!isRoot) out.push(n.path)
+    for (const c of n.children || []) walk(c, false)
+  }
+  if (node) walk(node, true)
+  return out
+}
