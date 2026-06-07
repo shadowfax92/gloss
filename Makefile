@@ -9,7 +9,6 @@ web-deps:
 
 web: web-deps
 	cd web && npm run build
-	touch web/dist/.gitkeep
 
 web-dev: web-deps
 	cd web && npm run dev
