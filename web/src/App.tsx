@@ -77,6 +77,16 @@ export default function App() {
   const [clipsOpen, setClipsOpen] = useState(false)
   const [clipFocusId, setClipFocusId] = useState<string | null>(null)
   const [bar, setBar] = useState<{ x: number; y: number } | null>(null)
+  const [collapsedDirs, setCollapsedDirs] = useState<Set<string>>(() => new Set())
+
+  const toggleDir = useCallback((path: string) => {
+    setCollapsedDirs((s) => {
+      const next = new Set(s)
+      if (next.has(path)) next.delete(path)
+      else next.add(path)
+      return next
+    })
+  }, [])
 
   const filterRef = useRef<HTMLInputElement>(null)
   const contentRef = useRef<HTMLElement>(null)
@@ -86,7 +96,10 @@ export default function App() {
   fileRef.current = file
   const toastTimer = useRef<number | undefined>(undefined)
 
-  const files = useMemo(() => visibleFiles(tree, filter), [tree, filter])
+  const files = useMemo(
+    () => visibleFiles(tree, filter, filter.trim() ? undefined : collapsedDirs),
+    [tree, filter, collapsedDirs],
+  )
   const cursorPath = files[cursorIndex] ?? null
 
   const toast = useCallback((msg: string) => {
@@ -399,7 +412,7 @@ export default function App() {
   })
 
   return (
-    <div className={`app ${sidebarOpen ? 'sidebar-open' : 'sidebar-closed'}`}>
+    <div className={`app ${sidebarOpen ? 'sidebar-open' : 'sidebar-closed'} ${clipsOpen ? 'clips-open' : 'clips-closed'}`}>
       <Topbar
         folderRoot={folderRoot}
         theme={theme}
@@ -417,9 +430,11 @@ export default function App() {
           <FileTree
             tree={tree}
             filter={filter}
+            collapsed={collapsedDirs}
             activePath={file?.path ?? null}
             cursorPath={cursorPath}
             onOpen={openFile}
+            onToggleDir={toggleDir}
           />
         </Section>
         <Section title="Other Files" defaultOpen={false}>
