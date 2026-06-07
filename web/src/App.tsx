@@ -9,6 +9,8 @@ import {
   initialFolder,
   openExternal,
   saveHighlight,
+  deleteFolder,
+  clearFolders,
 } from './api'
 import type { Clip, FileResponse, FolderSummary, Highlight, RecentEntry, TreeNode } from './types'
 import { visibleFiles } from './lib/tree'
@@ -168,6 +170,44 @@ export default function App() {
     [loadFolders, loadTreeFor, openFileIn],
   )
 
+  // Reset the view to a remaining folder (or empty) — used when the folder we're
+  // looking at gets removed, here or from another tab.
+  const fallbackTo = useCallback(
+    async (folders: FolderSummary[]) => {
+      const next = folders[0]?.id ?? ''
+      setFolderID(next)
+      setFile(null)
+      setTree(null)
+      setFolderRoot('')
+      setView('file')
+      if (next) await loadTreeFor(next)
+    },
+    [loadTreeFor],
+  )
+
+  const removeFolderSession = useCallback(
+    async (id: string) => {
+      try {
+        await deleteFolder(id)
+      } catch {
+        /* refetch below reconciles regardless */
+      }
+      const folders = await loadFolders()
+      if (id === folderIDRef.current) await fallbackTo(folders)
+    },
+    [loadFolders, fallbackTo],
+  )
+
+  const clearAllFolders = useCallback(async () => {
+    try {
+      await clearFolders()
+    } catch {
+      /* refetch below reconciles regardless */
+    }
+    const folders = await loadFolders()
+    await fallbackTo(folders)
+  }, [loadFolders, fallbackTo])
+
   // Bootstrap: load lists, then the initial folder's tree + file.
   useEffect(() => {
     ;(async () => {
@@ -206,8 +246,12 @@ export default function App() {
     onTreeChanged: (folderId) => {
       if (folderIDRef.current === folderId) loadTreeFor(folderId)
     },
-    onFoldersChanged: () => {
-      loadFolders()
+    onFoldersChanged: async () => {
+      const folders = await loadFolders()
+      // our folder was removed from another tab — fall back gracefully
+      if (folderIDRef.current && !folders.some((f) => f.id === folderIDRef.current)) {
+        await fallbackTo(folders)
+      }
     },
   })
 
@@ -371,7 +415,13 @@ export default function App() {
           />
         </Section>
         <Section title="Open folders">
-          <OpenFolders folders={openFolders} activeId={folderID} onSwitch={switchFolder} />
+          <OpenFolders
+            folders={openFolders}
+            activeId={folderID}
+            onSwitch={switchFolder}
+            onRemove={removeFolderSession}
+            onClear={clearAllFolders}
+          />
         </Section>
         <Section title="Recent (cross nvim)">
           <RecentFiles entries={recent} onOpen={openRecentFile} />
