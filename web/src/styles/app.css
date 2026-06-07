@@ -413,3 +413,43 @@ html, body, #root {
   font-size: 11px;
 }
 .clip-actions button:hover { background: var(--accent-bg); }
+
+/* ---- highlights items ---- */
+.hl-item {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+}
+.hl-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+.hl-meta .spacer { flex: 1; }
+.hl-loc { font-family: ui-monospace, "SF Mono", monospace; color: var(--accent); }
+.hl-time { color: var(--fg-muted); }
+.hl-del {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--fg-muted);
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  padding: 1px 7px;
+}
+.hl-del:hover { color: var(--danger); background: var(--accent-bg); }
+.hl-text {
+  margin: 0;
+  padding: 6px 8px;
+  background: var(--bg-alt);
+  border-radius: 4px;
+  font-family: ui-monospace, "SF Mono", monospace;
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow: auto;
+  max-height: 200px;
+}

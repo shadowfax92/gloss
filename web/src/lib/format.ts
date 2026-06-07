@@ -48,3 +48,20 @@ export function formatClip(clip: ClipShape): string {
 export function formatAllClips(clips: ClipShape[]): string {
   return clips.map(formatClip).join('\n\n')
 }
+
+/** Compact "5s / 3m / 2h / 4d / 6mo / 1y" relative-time label for a timestamp. */
+export function relTime(iso: string, now: number = Date.now()): string {
+  const t = new Date(iso).getTime()
+  if (Number.isNaN(t)) return ''
+  const s = Math.max(0, Math.floor((now - t) / 1000))
+  if (s < 60) return `${s}s`
+  const m = Math.floor(s / 60)
+  if (m < 60) return `${m}m`
+  const h = Math.floor(m / 60)
+  if (h < 24) return `${h}h`
+  const d = Math.floor(h / 24)
+  if (d < 30) return `${d}d`
+  const mo = Math.floor(d / 30)
+  if (mo < 12) return `${mo}mo`
+  return `${Math.floor(mo / 12)}y`
+}

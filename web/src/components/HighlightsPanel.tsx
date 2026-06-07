@@ -1,11 +1,13 @@
 import { forwardRef } from 'react'
 import type { Highlight } from '../types'
+import { lineLabel, relTime } from '../lib/format'
 
 interface Props {
   highlights: Highlight[]
+  onDelete: (id: string) => void
 }
 
-const HighlightsPanel = forwardRef<HTMLElement, Props>(function HighlightsPanel({ highlights }, ref) {
+const HighlightsPanel = forwardRef<HTMLElement, Props>(function HighlightsPanel({ highlights, onDelete }, ref) {
   const groups = new Map<string, Highlight[]>()
   for (const h of highlights) {
     const arr = groups.get(h.abs_path)
@@ -23,13 +25,17 @@ const HighlightsPanel = forwardRef<HTMLElement, Props>(function HighlightsPanel(
             <section key={p}>
               <h2>{p}</h2>
               {list.map((h) => (
-                <blockquote key={h.id}>
-                  <strong>
-                    {p}:{h.line_start}-{h.line_end}
-                  </strong>
-                  <br />
-                  {h.text}
-                </blockquote>
+                <div key={h.id} className="hl-item">
+                  <div className="hl-meta">
+                    <span className="hl-loc">{lineLabel(h.line_start, h.line_end)}</span>
+                    {h.created_at && <span className="hl-time">{relTime(h.created_at)}</span>}
+                    <span className="spacer" />
+                    <button className="hl-del" title="Delete highlight" onClick={() => onDelete(h.id)}>
+                      ×
+                    </button>
+                  </div>
+                  <div className="hl-text">{h.text}</div>
+                </div>
               ))}
             </section>
           ))
