@@ -36,7 +36,7 @@ func (d *Daemon) routes() http.Handler {
 }
 
 func staticHandler() http.Handler {
-	sub, err := fs.Sub(web.Static, ".")
+	sub, err := fs.Sub(web.Static, "dist")
 	if err != nil {
 		return http.NotFoundHandler()
 	}
@@ -56,7 +56,7 @@ func (d *Daemon) indexHandler(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	data, err := web.Static.ReadFile("index.html")
+	data, err := web.Static.ReadFile("dist/index.html")
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return

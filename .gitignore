@@ -3,3 +3,9 @@
 *.out
 .DS_Store
 .llm/
+
+# web (Vite) build artifacts — dist is produced by `make build`; keep only the
+# .gitkeep so `//go:embed all:dist` compiles on a fresh clone.
+web/node_modules/
+web/dist/*
+!web/dist/.gitkeep

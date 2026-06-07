@@ -1,0 +1,24 @@
+:root {
+  --bg: #ffffff;
+  --fg: #1f2328;
+}
+[data-theme="dark"] {
+  --bg: #1d2021;
+  --fg: #ebdbb2;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  font-size: 14px;
+}
+#root { height: 100%; }
+.boot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
