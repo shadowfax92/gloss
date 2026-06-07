@@ -66,12 +66,15 @@ function TreeNodeView({
   onOpen: (path: string) => void
   onToggleDir: (path: string) => void
 }) {
-  if (filter && !nodeMatches(node, filter)) return null
+  // use the trimmed predicate so it matches App's visibleFiles() / nodeMatches()
+  // (a whitespace-only filter must behave as "no filter", not desync the cursor)
+  const filtering = filter.trim().length > 0
+  if (filtering && !nodeMatches(node, filter)) return null
   const pad = { paddingLeft: `${8 + depth * 10}px` }
 
   if (node.is_dir) {
     // collapse is ignored while filtering so matches stay visible
-    const isCollapsed = !filter && collapsed.has(node.path)
+    const isCollapsed = !filtering && collapsed.has(node.path)
     return (
       <>
         <div className="tree-node tree-dir" style={pad} onClick={() => onToggleDir(node.path)}>
