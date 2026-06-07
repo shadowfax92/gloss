@@ -8,11 +8,15 @@ import {
   initialFile,
   initialFolder,
   openExternal,
+  saveHighlight,
 } from './api'
-import type { FileResponse, FolderSummary, Highlight, RecentEntry, TreeNode } from './types'
+import type { Clip, FileResponse, FolderSummary, Highlight, RecentEntry, TreeNode } from './types'
 import { visibleFiles } from './lib/tree'
+import { formatAllClips, formatClip, formatPath, lineLabel, sanitize } from './lib/format'
+import { clearSelection, getSelectionRange, selectionInContent, selectionRect } from './lib/selection'
 import { useTheme } from './hooks/useTheme'
 import { useKeyboard } from './hooks/useKeyboard'
+import { useClips } from './hooks/useClips'
 import { useSSE } from './sse'
 import Topbar from './components/Topbar'
 import Sidebar, { Section } from './components/Sidebar'
@@ -21,6 +25,8 @@ import OpenFolders from './components/OpenFolders'
 import RecentFiles from './components/RecentFiles'
 import MarkdownView from './components/MarkdownView'
 import HighlightsPanel from './components/HighlightsPanel'
+import SelectionBar from './components/SelectionBar'
+import ClipsPanel from './components/ClipsPanel'
 import HelpDialog from './components/HelpDialog'
 import Toast from './components/Toast'
 
@@ -58,6 +64,17 @@ export default function App() {
       return next
     })
   }, [])
+
+  const {
+    clips: clipList,
+    add: addClipToStore,
+    remove: removeClip,
+    updateComment: updateClipComment,
+    clear: clearClips,
+  } = useClips()
+  const [clipsOpen, setClipsOpen] = useState(false)
+  const [clipFocusId, setClipFocusId] = useState<string | null>(null)
+  const [bar, setBar] = useState<{ x: number; y: number } | null>(null)
 
   const filterRef = useRef<HTMLInputElement>(null)
   const contentRef = useRef<HTMLElement>(null)
@@ -207,6 +224,110 @@ export default function App() {
     document.title = 'Highlights · gloss'
   }, [view, highlights.length, toast])
 
+  const copyText = useCallback(async (s: string) => {
+    try {
+      await navigator.clipboard.writeText(s)
+      return true
+    } catch {
+      return false
+    }
+  }, [])
+
+  const copyRef = useCallback(async () => {
+    const r = getSelectionRange()
+    if (!r || !file) return
+    const path = formatPath(file.abs_path, file.copy_style || 'tilde', { home: file.home, root: folderRoot })
+    const ok = await copyText(formatClip({ path, lineStart: r.lineStart, lineEnd: r.lineEnd, text: r.text }))
+    toast(ok ? `Copied ${lineLabel(r.lineStart, r.lineEnd)}` : 'Copy failed')
+    setBar(null)
+    clearSelection()
+  }, [file, folderRoot, copyText, toast])
+
+  const copyPlain = useCallback(async () => {
+    const r = getSelectionRange()
+    if (!r) return
+    const ok = await copyText(r.text)
+    toast(ok ? 'Copied' : 'Copy failed')
+    setBar(null)
+    clearSelection()
+  }, [copyText, toast])
+
+  const addClip = useCallback(() => {
+    const r = getSelectionRange()
+    if (!r || !file) return
+    const path = formatPath(file.abs_path, file.copy_style || 'tilde', { home: file.home, root: folderRoot })
+    const clip: Clip = {
+      id: crypto.randomUUID(),
+      path,
+      absPath: file.abs_path,
+      folderId: folderIDRef.current,
+      lineStart: r.lineStart,
+      lineEnd: r.lineEnd,
+      text: sanitize(r.text),
+      comment: '',
+      createdAt: new Date().toISOString(),
+    }
+    addClipToStore(clip)
+    setClipsOpen(true)
+    setClipFocusId(clip.id)
+    toast(`Clipped ${lineLabel(r.lineStart, r.lineEnd)}`)
+    setBar(null)
+    clearSelection()
+  }, [file, folderRoot, addClipToStore, toast])
+
+  const saveHighlightAction = useCallback(async () => {
+    const r = getSelectionRange()
+    if (!r || !file) return
+    try {
+      await saveHighlight({ abs_path: file.abs_path, line_start: r.lineStart, line_end: r.lineEnd, text: r.text })
+      await loadHighlightsData()
+      toast('Highlight saved')
+    } catch {
+      toast('Save failed')
+    }
+    setBar(null)
+    clearSelection()
+  }, [file, loadHighlightsData, toast])
+
+  const copyClip = useCallback(
+    async (clip: Clip) => {
+      const ok = await copyText(formatClip(clip))
+      toast(ok ? 'Copied clip' : 'Copy failed')
+    },
+    [copyText, toast],
+  )
+
+  const copyAllClips = useCallback(async () => {
+    if (!clipList.length) return
+    const ok = await copyText(formatAllClips(clipList))
+    toast(ok ? `Copied ${clipList.length} clip${clipList.length > 1 ? 's' : ''}` : 'Copy failed')
+  }, [clipList, copyText, toast])
+
+  // Track the active text selection inside the markdown to position the selection bar.
+  useEffect(() => {
+    const onSel = () => {
+      const ae = document.activeElement as HTMLElement | null
+      if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) {
+        setBar(null)
+        return
+      }
+      const sel = window.getSelection()
+      if (!sel || sel.isCollapsed || !sel.toString().trim() || !selectionInContent()) {
+        setBar(null)
+        return
+      }
+      const rect = selectionRect()
+      if (rect) setBar({ x: rect.left + rect.width / 2, y: rect.top })
+    }
+    const hide = () => setBar(null)
+    document.addEventListener('selectionchange', onSel)
+    document.addEventListener('scroll', hide, true)
+    return () => {
+      document.removeEventListener('selectionchange', onSel)
+      document.removeEventListener('scroll', hide, true)
+    }
+  }, [])
+
   useKeyboard({
     onDown: () => setCursorIndex((i) => Math.min(i + 1, files.length - 1)),
     onUp: () => setCursorIndex((i) => Math.max(i - 1, 0)),
@@ -218,6 +339,10 @@ export default function App() {
     onTop: () => contentRef.current?.scrollTo(0, 0),
     onBottom: () => contentRef.current?.scrollTo(0, contentRef.current.scrollHeight),
     onToggleSidebar: toggleSidebar,
+    onClip: addClip,
+    onCopyRef: copyRef,
+    onCopyPlain: copyPlain,
+    onSaveHighlight: saveHighlightAction,
     onHelp: () => setHelpOpen(true),
   })
 
@@ -231,6 +356,8 @@ export default function App() {
         onToggleTheme={toggleTheme}
         highlightCount={highlights.length}
         onHighlights={toggleHighlights}
+        clipCount={clipList.length}
+        onClips={() => setClipsOpen((o) => !o)}
         onHelp={() => setHelpOpen(true)}
       />
       <Sidebar filter={filter} onFilter={setFilter} filterRef={filterRef}>
@@ -254,6 +381,27 @@ export default function App() {
         <HighlightsPanel ref={contentRef} highlights={highlights} />
       ) : (
         <MarkdownView ref={contentRef} file={file} error={fileError} />
+      )}
+      {bar && file && view === 'file' && (
+        <SelectionBar
+          x={bar.x}
+          y={bar.y}
+          onCopyRef={copyRef}
+          onClip={addClip}
+          onSaveHighlight={saveHighlightAction}
+        />
+      )}
+      {clipsOpen && (
+        <ClipsPanel
+          clips={clipList}
+          focusId={clipFocusId}
+          onCopy={copyClip}
+          onCopyAll={copyAllClips}
+          onRemove={removeClip}
+          onUpdateComment={updateClipComment}
+          onClear={clearClips}
+          onClose={() => setClipsOpen(false)}
+        />
       )}
       <div className="backdrop" onClick={() => setSidebarOpen(false)} />
       <Toast message={toastMsg} />

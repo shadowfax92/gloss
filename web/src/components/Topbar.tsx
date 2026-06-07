@@ -8,6 +8,8 @@ interface Props {
   onToggleTheme: () => void
   highlightCount: number
   onHighlights: () => void
+  clipCount: number
+  onClips: () => void
   onHelp: () => void
 }
 
@@ -19,6 +21,8 @@ export default function Topbar({
   onToggleTheme,
   highlightCount,
   onHighlights,
+  clipCount,
+  onClips,
   onHelp,
 }: Props) {
   return (
@@ -34,6 +38,9 @@ export default function Topbar({
       <span className="brand">gloss</span>
       <span className="folder-name">{folderRoot}</span>
       <span className="spacer" />
+      <button onClick={onClips} title="Session clips">
+        ✂ {clipCount}
+      </button>
       <button onClick={onHighlights} title="Saved highlights">
         ★ {highlightCount}
       </button>

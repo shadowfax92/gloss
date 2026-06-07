@@ -284,3 +284,126 @@ html, body, #root {
 }
 
 ::selection { background: var(--accent-bg); }
+
+/* ---- selection bar ---- */
+.selection-bar {
+  position: fixed;
+  z-index: 70;
+  background: var(--selection-bar-bg);
+  color: var(--selection-bar-fg);
+  border-radius: 8px;
+  padding: 4px;
+  display: flex;
+  gap: 4px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  transform: translate(-50%, calc(-100% - 8px));
+}
+.selection-bar button {
+  background: transparent;
+  border: none;
+  color: inherit;
+  padding: 6px 10px;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.selection-bar button:hover { background: rgba(255, 255, 255, 0.18); }
+[data-theme="dark"] .selection-bar button:hover { background: rgba(0, 0, 0, 0.18); }
+
+/* ---- clips panel ---- */
+.clips-panel {
+  position: fixed;
+  top: 44px;
+  right: 0;
+  bottom: 0;
+  width: min(92vw, 380px);
+  background: var(--bg-sidebar);
+  border-left: 1px solid var(--border);
+  z-index: 65;
+  display: flex;
+  flex-direction: column;
+  box-shadow: -2px 0 16px rgba(0, 0, 0, 0.18);
+}
+.clips-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.clips-header .spacer { flex: 1; }
+.clips-header button {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--fg);
+  border-radius: 6px;
+  padding: 3px 8px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+}
+.clips-header button:hover:not(:disabled) { background: var(--accent-bg); }
+.clips-header button:disabled { opacity: 0.4; cursor: default; }
+.clips-body { overflow-y: auto; padding: 8px 12px; }
+.clip-group { margin-bottom: 14px; }
+.clip-path {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 11px;
+  color: var(--fg-muted);
+  margin-bottom: 6px;
+  word-break: break-all;
+}
+.clip-item {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px;
+  margin-bottom: 8px;
+  background: var(--bg);
+}
+.clip-loc {
+  font-family: ui-monospace, "SF Mono", monospace;
+  font-size: 11px;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+.clip-snippet {
+  margin: 0 0 6px;
+  padding: 6px 8px;
+  background: var(--bg-alt);
+  border-radius: 4px;
+  font-family: ui-monospace, "SF Mono", monospace;
+  font-size: 11px;
+  max-height: 120px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+.clip-comment {
+  width: 100%;
+  min-height: 34px;
+  resize: vertical;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 6px;
+  margin-bottom: 6px;
+}
+.clip-actions { display: flex; gap: 6px; justify-content: flex-end; }
+.clip-actions button {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--fg);
+  border-radius: 4px;
+  padding: 2px 8px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+}
+.clip-actions button:hover { background: var(--accent-bg); }
+
+@media (max-width: 768px) {
+  .clips-panel { width: 100vw; }
+}
