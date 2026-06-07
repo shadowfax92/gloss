@@ -9,6 +9,7 @@ import {
   initialFolder,
   openExternal,
   saveHighlight,
+  deleteHighlight,
   deleteFolder,
   clearFolders,
 } from './api'
@@ -123,6 +124,18 @@ export default function App() {
       setHighlights([])
     }
   }, [])
+
+  const deleteHighlightById = useCallback(
+    async (id: string) => {
+      try {
+        await deleteHighlight(id)
+      } catch {
+        /* refetch below reconciles */
+      }
+      await loadHighlightsData()
+    },
+    [loadHighlightsData],
+  )
 
   const loadRecentData = useCallback(async () => {
     try {
@@ -451,7 +464,7 @@ export default function App() {
         </Section>
       </Sidebar>
       {view === 'highlights' ? (
-        <HighlightsPanel ref={contentRef} highlights={highlights} />
+        <HighlightsPanel ref={contentRef} highlights={highlights} onDelete={deleteHighlightById} />
       ) : (
         <MarkdownView ref={contentRef} file={file} error={fileError} />
       )}

@@ -7,6 +7,7 @@ import {
   lineLabel,
   formatClip,
   formatAllClips,
+  relTime,
 } from './format'
 
 describe('formatPath', () => {
@@ -75,4 +76,14 @@ describe('formatAllClips', () => {
       ]),
     ).toBe('a.md:L1\n```\nx\n```\n\nc\n\nb.md:L2\n```\ny\n```')
   })
+})
+
+describe('relTime', () => {
+  const now = new Date('2026-06-07T00:00:00Z').getTime()
+  it('seconds', () => expect(relTime('2026-06-06T23:59:30Z', now)).toBe('30s'))
+  it('minutes', () => expect(relTime('2026-06-06T23:30:00Z', now)).toBe('30m'))
+  it('hours', () => expect(relTime('2026-06-06T20:00:00Z', now)).toBe('4h'))
+  it('days', () => expect(relTime('2026-06-04T00:00:00Z', now)).toBe('3d'))
+  it('clamps future to 0s', () => expect(relTime('2026-06-07T00:01:00Z', now)).toBe('0s'))
+  it('invalid input → empty', () => expect(relTime('not-a-date', now)).toBe(''))
 })

@@ -38,6 +38,9 @@ export const saveHighlight = (h: {
   text: string
 }) => api<Highlight>('/api/highlights', { method: 'POST', body: JSON.stringify(h) })
 
+export const deleteHighlight = (id: string) =>
+  api<void>(`/api/highlights/${id}`, { method: 'DELETE' })
+
 export const openExternal = (folder: string, file: string) =>
   api<{ folder_id: string; file_rel?: string }>('/api/open', {
     method: 'POST',
