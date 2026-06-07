@@ -9,11 +9,14 @@ This file provides guidance to Claude Code when working with code in this reposi
 ## Build & Run
 
 ```sh
-make build       # builds ./gloss with version stamped
+make build       # builds the Vite SPA (web/) then ./gloss with version stamped
 make install     # builds and copies to ~/bin/gloss + codesigns
+make web         # rebuild just the frontend → web/dist
+make web-dev     # vite dev server for UI iteration (no API proxy)
+make test        # go test ./... + vitest (web pure-fn tests)
 ```
 
-There are no automated tests — manual smoke tests only. The module name is `gloss` (not a URL-style module path), matching the bare-name convention used by `grove`.
+`make build` needs **node + npm** — the frontend is a Vite build. Tests are minimal by design: focused Go `httptest` for the server's folder delete/clear, Vitest for the clip/path formatters, plus manual smoke tests. The module name is `gloss` (not a URL-style module path), matching the bare-name convention used by `grove`.
 
 ## Architecture
 
@@ -27,10 +30,12 @@ There are no automated tests — manual smoke tests only. The module name is `gl
 - `walk/` — Markdown filesystem walker with depth (8) / count (5000) caps and an ignore list (`node_modules`, `.git`, `.next`, `dist`, `vendor`, `target`).
 - `render/` — Goldmark + chroma + custom block renderer that stamps every block element with `data-line-start` / `data-line-end`. Used by the server to make text selections in the browser map back to source line ranges.
 - `watch/` — `fsnotify` wrapper, 100 ms debounce, falls back to 1 s `os.Stat` polling on watcher errors. Caps watched folders at 32 per daemon.
-- `server/` — Long-lived `*http.Server`, in-memory open-folders map, SSE hub, route handlers, the daemon spawn-or-reuse logic for the client. Token-gated API (32-byte hex random per daemon start).
+- `server/` — Long-lived `*http.Server`, in-memory open-folders map, SSE hub, route handlers, the daemon spawn-or-reuse logic for the client. Token-gated API (32-byte hex random per daemon start). Folders can be removed individually (`DELETE /api/folders/{id}`) or all at once (`DELETE /api/folders`); removal closes the folder's watcher (via a per-folder `done` channel — `Watcher.Close()` alone doesn't unblock `consumeWatcher`) and broadcasts a `folders-changed` SSE event.
 - `reltime/` — Tiny "5m / 2h / 3d" helper, copy of grove's `state.RelativeTime`.
 
-**Frontend** (`web/`): One `index.html`, one `style.css`, one `app.js` (~400 lines vanilla JS), plus a vendored `github-markdown.css`. Embedded via `embed.FS`. No build step, no node, no React.
+**Frontend** (`web/`): A React + TypeScript SPA built by Vite (`web/src/`, entry `web/src/main.tsx`). `make build` runs `vite build` → `web/dist/`, which Go embeds via `//go:embed all:dist` (`web/embed.go`); the daemon serves `dist/` under the ungated `/static/` route and `dist/index.html` from the token-gated `/`. Vite's `base` is `/static/` so built asset URLs match, and the SPA reads `?folder/?file/?t` from the URL exactly as before. Markdown is still rendered server-side (goldmark + line-stamper) and injected via `dangerouslySetInnerHTML` so the `data-line-*` stamps survive for selection→line mapping. Dependency-light: React only — no component/CSS/state libraries; styling is plain CSS in `web/src/styles/`. `web/dist/.gitkeep` is committed (the rest of `dist/` is gitignored) so `//go:embed all:dist` compiles before a frontend build; the npm `build` script re-`touch`es it after Vite empties the dir.
+
+Two SPA-only features beyond the original parity (toggleable/responsive sidebar, tree, recent, highlights, live reload, theme): **clips** — an in-session collection (`sessionStorage`, never the highlights store) of selected text with its file path + line range + optional comment, copied in tmcmt-style chunks (comment → `path:Lstart-Lend` → fenced text); and **session clearing** — a × on each open folder + a "clear all" button, backed by the DELETE endpoints above. The pure formatters live in `web/src/lib/` (`format.ts`, `selection.ts`) and are the unit-tested part.
 
 ## Data flow
 
@@ -71,6 +76,8 @@ gloss _serve --detached  (one process, lives forever)
 ## Don't
 
 - Don't add per-folder highlight stores. Highlights are global. The user explicitly asked for one place.
+- Don't persist clips. Clips are in-session (`sessionStorage`) and must never touch the highlights store or any file — that separation is the whole point.
 - Don't expose the server beyond `127.0.0.1`. Single-user, single-machine.
-- Don't add a JS framework. The frontend stays vanilla.
-- Don't add automated tests for v1 unless something gets fragile (the line-stamping renderer is the candidate).
+- Keep the frontend dependency-light: React + Vite + TypeScript only — no component library, no CSS framework, no client-side state library.
+- Don't move markdown rendering to the client — it would break the `data-line-*` stamping that clips and highlights rely on.
+- Keep tests minimal: focused Go `httptest` + Vitest for pure functions. Don't chase broad UI test coverage for v1.

@@ -14,25 +14,29 @@ A self-spawning persistent daemon backs every invocation, so `gloss .` from any 
 
 - 🎨 **GitHub-style render** — goldmark + chroma syntax highlighting, vendored `github-markdown.css`
 - 📋 **Selection → clipboard with file:line ref** — built for the "ask my agent about this paragraph" loop
+- ✂️ **In-session clips** — stack selections across files (each with an optional comment), then copy them all as paste-ready `path:Lstart-Lend` + fenced chunks. Ephemeral per browser session, kept separate from saved highlights
 - ⭐ **Saved highlights** — one global NDJSON store, browseable in-app, exportable as markdown
 - 🕘 **Cross-session recent** — every `.md` you've touched in any nvim session, one click away (via sibling [`recent-files`](../recent-files) CLI)
 - 🔁 **Self-spawning daemon** — never run `daemon start`. First invocation spawns it, every later one reuses it, crashes self-heal on the next call
+- 🧹 **Clear loaded sessions** — a × on each open folder, or "clear all", prunes the daemon's open-folder list and frees its watchers
 - 🔄 **Live reload** — fsnotify pushes file changes over SSE, the open page refreshes in place
 - 👁️ **Read-only viewer** — no editing in the browser. Editing belongs in your editor
 - 🔒 **localhost-only, token-gated** — random per-daemon hex token, never bound beyond `127.0.0.1`
-- 🪶 **Vanilla frontend** — one HTML, one CSS, ~400 lines of plain JS embedded in the binary. No node, no React, no build step
+- ⚛️ **React + Vite SPA** — responsive UI with a toggleable sidebar, built by Vite and embedded in the binary; the Go JSON API is unchanged
 
 ---
 
 ## Install
 
-Requires Go 1.24+ and macOS or Linux.
+Requires Go 1.25+, Node 18+ (for the Vite frontend build), and macOS or Linux.
 
 ```sh
 git clone <repo-url> gloss
 cd gloss
-make install    # builds and copies to ~/bin/ + codesigns on macOS
+make install    # builds the SPA + binary, copies to ~/bin/ + codesigns on macOS
 ```
+
+`make install` (and `make build`) runs `npm install && vite build` under `web/` before compiling the Go binary. Use `make web-dev` to iterate on the UI with Vite's dev server.
 
 Make sure `~/bin` is on your `$PATH`.
 
@@ -109,31 +113,48 @@ gloss --version
 | `Enter`      | Open selected file                           |
 | `g` / `G`    | Top / bottom of current file                 |
 | `/`          | Focus filter input                           |
+| `b`          | Toggle sidebar                                |
+| `c`          | Clip current selection (in-session)          |
 | `y`          | Copy current selection with `path:line` ref  |
 | `Y`          | Copy current selection (plain text)          |
 | `*`          | Save current selection as a highlight        |
-| `H`          | Toggle highlights view                       |
 | `?`          | Help dialog                                  |
 
-## How Highlights Work
+The `✂` and `★` buttons in the top bar toggle the clips panel and the saved-highlights view; `☰` toggles the sidebar.
+
+## Selecting Text → Copy, Clip, Highlight
 
 Select any rendered text. A floating bar pops up with three actions:
 
-- **⎘ Copy w/ ref** — clipboard contains:
+- **⎘ ref** (`y`) — copy a single paste-ready chunk to the clipboard:
 
   ```
-  ~/code/foo/ARCHITECTURE.md:42-58
-
-  > selected line 1
-  > selected line 2
-  > …
+  ~/code/foo/ARCHITECTURE.md:L42-L58
+  ```
+  selected line 1
+  selected line 2
+  …
+  ```
   ```
 
-  Paste into Claude / Codex / Cursor — the agent sees both the location and the content.
-- **⎘ Copy** — plain text only.
-- **★ Save** — appends to `~/.local/share/gloss/highlights.json`. Browseable from the `★` button in the top bar, survives daemon restarts, export with `gloss highlights export`.
+  Paste into Claude / Codex / Cursor — the agent sees both the location and the content. (`Y` copies plain text without the ref.)
+- **✂ clip** (`c`) — add the selection to the **in-session clips** panel (see below).
+- **★** (`*`) — save a persistent highlight: appends to `~/.local/share/gloss/highlights.json`, browseable from the `★` button in the top bar, survives daemon restarts, export with `gloss highlights export`.
 
 The line range comes from `data-line-start` / `data-line-end` attributes that the server-side goldmark renderer stamps onto every block-level element. Selecting the middle of a code span rounds up to the enclosing block's range — exactly what you want for an agent paste.
+
+### In-session clips
+
+Clips are a lightweight, ephemeral alternative to saved highlights — for when you're assembling feedback to hand to an agent in one go. Press `c` (or **✂ clip**) on any selection to stack it in the clips panel (the `✂` button in the top bar, with a count). Each clip keeps its `path:Lstart-Lend` locator, the text, and an **optional comment** you can type inline. Then:
+
+- **copy** one clip, or **copy all** to get every clip concatenated as `comment → path:Lstart-Lend → fenced text` chunks (the format [`tmcmt`](../tmcmt) uses), ready to paste.
+- **clear** to empty the panel.
+
+Clips live in `sessionStorage` — they survive a reload of the tab the daemon keeps alive, but are **never** written to disk or the highlights store. That separation is intentional: highlights are your durable, global collection; clips are throwaway working set for the current conversation.
+
+## Clearing loaded sessions
+
+`gloss` accumulates an open-folder per folder you view, each with a filesystem watcher (capped at 32). The **Open folders** list in the sidebar shows a × on each entry to drop just that one, plus a **clear all** link. Removal closes the folder's watcher on the daemon and notifies other open tabs over SSE.
 
 ## nvim Integration
 
