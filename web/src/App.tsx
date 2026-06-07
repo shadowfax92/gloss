@@ -122,9 +122,15 @@ export default function App() {
 
   const loadTreeFor = useCallback(async (id: string) => {
     if (!id) return
-    const data = await getTree(id)
-    setTree(data.tree)
-    setFolderRoot(data.root || '')
+    try {
+      const data = await getTree(id)
+      setTree(data.tree)
+      setFolderRoot(data.root || '')
+    } catch {
+      // folder may have been removed (e.g. from another tab) or the fetch failed
+      setTree(null)
+      setFolderRoot('')
+    }
   }, [])
 
   const openFileIn = useCallback(async (id: string, rel: string) => {
@@ -153,6 +159,7 @@ export default function App() {
     async (id: string) => {
       setFolderID(id)
       setFile(null)
+      setFileError(null)
       setView('file')
       await loadTreeFor(id)
     },
@@ -177,6 +184,7 @@ export default function App() {
       const next = folders[0]?.id ?? ''
       setFolderID(next)
       setFile(null)
+      setFileError(null)
       setTree(null)
       setFolderRoot('')
       setView('file')
