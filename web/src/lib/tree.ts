@@ -1,12 +1,14 @@
 import type { TreeNode } from '../types'
 
-/** Flat list of file paths in render order, honoring the name filter.
- *  Drives keyboard cursor navigation; order matches what FileTree renders. */
-export function visibleFiles(node: TreeNode | null, filter: string): string[] {
+/** Flat list of file paths in render order, honoring the name filter and any
+ *  collapsed directories. Drives keyboard cursor navigation; order matches what
+ *  FileTree actually renders (so the cursor never lands on a hidden file). */
+export function visibleFiles(node: TreeNode | null, filter: string, collapsed?: Set<string>): string[] {
   const out: string[] = []
   const f = filter.trim().toLowerCase()
   const walk = (n: TreeNode) => {
     if (n.is_dir) {
+      if (!f && collapsed?.has(n.path)) return // collapsed subtree is hidden (only when not filtering)
       for (const c of n.children || []) walk(c)
       return
     }
