@@ -126,6 +126,18 @@ html, body, #root {
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
+.section-action {
+  float: right;
+  padding: 0 2px;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.5;
+}
+.section-action:hover { opacity: 1; }
 
 .tree, .flat-list { padding: 2px 0; }
 

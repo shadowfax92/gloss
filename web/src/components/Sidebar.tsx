@@ -5,10 +5,12 @@ export function Section({
   title,
   children,
   defaultOpen = true,
+  action,
 }: {
   title: string
   children: ReactNode
   defaultOpen?: boolean
+  action?: ReactNode
 }) {
   const key = `gloss-section-${title}`
   const [open, setOpen] = useState(() => {
@@ -27,7 +29,10 @@ export function Section({
         localStorage.setItem(key, next ? 'open' : 'closed')
       }}
     >
-      <summary>{title}</summary>
+      <summary>
+        <span className="section-title">{title}</span>
+        {action}
+      </summary>
       {children}
     </details>
   )

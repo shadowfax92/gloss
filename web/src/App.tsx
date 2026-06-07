@@ -14,7 +14,7 @@ import {
   clearFolders,
 } from './api'
 import type { Clip, FileResponse, FolderSummary, Highlight, RecentEntry, TreeNode } from './types'
-import { visibleFiles } from './lib/tree'
+import { allDirPaths, visibleFiles } from './lib/tree'
 import { formatAllClips, formatClip, formatPath, lineLabel, sanitize } from './lib/format'
 import { clearSelection, getSelectionRange, selectionInContent, selectionRect } from './lib/selection'
 import { useTheme } from './hooks/useTheme'
@@ -88,6 +88,15 @@ export default function App() {
       return next
     })
   }, [])
+
+  const allCollapsed = useMemo(() => {
+    const dirs = allDirPaths(tree)
+    return dirs.length > 0 && dirs.every((p) => collapsedDirs.has(p))
+  }, [tree, collapsedDirs])
+
+  const toggleAllDirs = useCallback(() => {
+    setCollapsedDirs(allCollapsed ? new Set() : new Set(allDirPaths(tree)))
+  }, [allCollapsed, tree])
 
   const filterRef = useRef<HTMLInputElement>(null)
   const contentRef = useRef<HTMLElement>(null)
@@ -439,7 +448,24 @@ export default function App() {
         onHelp={() => setHelpOpen(true)}
       />
       <Sidebar filter={filter} onFilter={setFilter} filterRef={filterRef}>
-        <Section title="Current folder">
+        <Section
+          title="Current folder"
+          action={
+            <button
+              type="button"
+              className="section-action"
+              title={allCollapsed ? 'Expand all' : 'Collapse all'}
+              aria-label={allCollapsed ? 'Expand all' : 'Collapse all'}
+              onClick={(e) => {
+                e.preventDefault()
+                e.stopPropagation()
+                toggleAllDirs()
+              }}
+            >
+              {allCollapsed ? '+' : '−'}
+            </button>
+          }
+        >
           <FileTree
             tree={tree}
             filter={filter}
